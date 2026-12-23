@@ -1,0 +1,10 @@
+Filas antes -> después de limpiar:
+  rutas: 24 -> 24
+  clientes: 1,200 -> 1,152
+  visitas: 22,395 -> 21,500
+  pedidos: 12,645 -> 11,388
+  regiones: Metro, Norte, Occidente, Oriente
+
+Control de 2026-10:
+  Efectividad de visita: 90.1% (esperado 90.1%)
+  Venta neta: Q1,960,243 (esperado Q1,960,243)

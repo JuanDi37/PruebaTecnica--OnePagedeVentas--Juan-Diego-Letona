@@ -1,0 +1,9 @@
+# Instrucciones de la prueba
+/Instrucciones.pdf
+
+# Datos (originales y limpios)
+/datos/
+
+# Python
+.venv/
+__pycache__/
