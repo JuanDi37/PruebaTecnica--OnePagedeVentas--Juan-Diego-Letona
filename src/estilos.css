@@ -270,7 +270,8 @@ small { display: block; }
 .rutas { margin-top: 0.9rem; padding: 0.4rem; }
 .fila {
   display: grid;
-  grid-template-columns: 1fr 1fr auto auto;
+  /* Medidas iguales en todas las filas para que las columnas queden alineadas. */
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 5.4rem 1.2rem;
   align-items: center;
   gap: 0.6rem;
   width: 100%;
@@ -368,13 +369,16 @@ th.activa, td.activa { font-weight: 700; }
 @media (min-width: 860px) {
   .menu { position: relative; }
   .filtros .segmentado button { min-width: 4rem; }
-  .venta { padding-block: 1.6rem 6.5rem; }
+  /* Portada baja para que las prioridades se vean sin desplazarse. */
+  .venta { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 1.25rem; padding-block: 0.4rem 6rem; }
+  .venta h2 { grid-column: 1 / -1; }
+  .venta strong { font-size: 3.5rem; }
   .indicadores { grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-top: -5rem; }
-  .indicador { padding: 1.2rem 1rem 1.1rem; }
+  .indicador { padding: 0.95rem 1rem; }
   .indicador h3 { font-size: 1rem; }
-  .lectura { max-width: 11rem; }
-  .lectura strong { font-size: 1.9rem; }
-  .columnas { grid-template-columns: 1.3fr 1fr; align-items: start; }
+  .lectura { max-width: 9.5rem; }
+  .lectura strong { font-size: 1.7rem; }
+  .columnas { grid-template-columns: 1.3fr 1fr; align-items: start; padding-top: 1.6rem; }
   .detalle { max-width: 540px; border-radius: 24px 0 0 24px; }
 }
 

@@ -10,17 +10,19 @@ interface Props {
   actual: Indicadores;
   /** Es null en el primer mes, que no tiene con qué compararse. */
   anterior: Indicadores | null;
+  /** Región o supervisor elegido. Vacío significa todo el equipo. */
+  alcance: string;
   mes: string;
   mesAnterior: string | null;
   metas: Metas;
 }
 
-export function Resumen({ actual, anterior, mes, mesAnterior, metas }: Props) {
+export function Resumen({ actual, anterior, alcance, mes, mesAnterior, metas }: Props) {
   return (
     <section aria-label="Cómo va el equipo">
       <div className="banda portada">
         <div className="ancho venta">
-          <h2>Venta neta de {nombreMes(mes)}</h2>
+          <h2>Venta neta de {nombreMes(mes)} · {alcance || "Todo el equipo"}</h2>
           <Numero valor={actual.venta_neta} formato={quetzales} />
           {anterior && mesAnterior ? (
             <p>

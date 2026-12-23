@@ -4,7 +4,7 @@ import { Filtros, type Filtro } from "./componentes/Filtros";
 import { Prioridades } from "./componentes/Prioridades";
 import { Resumen } from "./componentes/Resumen";
 import { Rutas } from "./componentes/Rutas";
-import { cargarDatos, type Datos } from "./datos";
+import { cargarDatos, type Datos, type Ruta } from "./datos";
 import { calcularIndicadores } from "./indicadores";
 import { calcularPrioridades } from "./prioridades";
 
@@ -68,6 +68,12 @@ function Tablero({ datos }: { datos: Datos }) {
 
   // Al cambiar un filtro las listas se crean de nuevo y repiten su entrada.
   const claveFiltro = [mes, region, supervisor].join("-");
+
+  // Muestra el dato que distingue a cada ruta y no el que ya está en el filtro.
+  const distintivo = (ruta: Ruta) => {
+    if (supervisor) return ruta.tipo_ruta;
+    return region ? ruta.supervisor : ruta.region;
+  };
   const rutaAbierta = datos.rutas.find((r) => r.ruta_id === rutaId);
 
   return (
@@ -82,6 +88,7 @@ function Tablero({ datos }: { datos: Datos }) {
         <Resumen
           actual={vista.actual}
           anterior={vista.anterior}
+          alcance={supervisor || region}
           mes={datos.meses[mes]}
           mesAnterior={mes > 0 ? datos.meses[mes - 1] : null}
           metas={datos.metas}
@@ -92,6 +99,7 @@ function Tablero({ datos }: { datos: Datos }) {
             prioridades={vista.prioridades}
             datos={datos}
             mes={mes}
+            distintivo={distintivo}
             abrir={abrir}
           />
           <Rutas
@@ -100,6 +108,7 @@ function Tablero({ datos }: { datos: Datos }) {
             clientes={vista.clientes}
             mes={mes}
             metas={datos.metas}
+            distintivo={distintivo}
             abrir={abrir}
           />
         </div>
