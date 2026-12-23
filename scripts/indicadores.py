@@ -90,6 +90,21 @@ def agregar_cliente_mes(tablas: dict[str, pd.DataFrame]) -> pd.DataFrame:
     return tabla[CAMPOS].reset_index()
 
 
+def calcular_minutos_visita(visitas: pd.DataFrame) -> dict[str, list[float]]:
+    """Devuelve los minutos de la visita típica de cada ruta, uno por mes.
+
+    No es uno de los cinco indicadores. Sirve de evidencia para detectar rutas con
+    visitas demasiado cortas.
+    """
+    realizadas = visitas[visitas["visitado"] == 1]
+    inicio = pd.to_datetime(realizadas["hora_inicio"], format="%H:%M")
+    fin = pd.to_datetime(realizadas["hora_fin"], format="%H:%M")
+    minutos = (fin - inicio).dt.total_seconds() / 60
+    # Se usa la mediana para que unas pocas visitas muy largas no alteren el dato.
+    tabla = minutos.groupby([realizadas["ruta_id"], realizadas["mes"]]).median().unstack()
+    return {ruta: fila.tolist() for ruta, fila in tabla.iterrows()}
+
+
 def calcular_indicadores(cliente_mes: pd.DataFrame) -> pd.DataFrame:
     """Calcula los cinco indicadores de cada mes con las fórmulas del documento."""
     por_mes = cliente_mes.groupby("mes")
@@ -131,11 +146,15 @@ def armar_json(tablas: dict[str, pd.DataFrame], cliente_mes: pd.DataFrame) -> di
         for cliente, grupo in cliente_mes.groupby("cliente_id")
     }
     clientes = tablas["clientes"][["cliente_id", "nombre", "ruta_id", "frecuencia"]]
+    minutos = calcular_minutos_visita(tablas["visitas"])
     return {
         "meses": sorted(cliente_mes["mes"].unique()),
         "metas": METAS,
         "campos": CAMPOS,
-        "rutas": tablas["rutas"].to_dict("records"),
+        "rutas": [
+            {**ruta, "minutos_visita": minutos[ruta["ruta_id"]]}
+            for ruta in tablas["rutas"].to_dict("records")
+        ],
         "clientes": [
             {**cliente, "valores": valores[cliente["cliente_id"]]}
             for cliente in clientes.to_dict("records")
