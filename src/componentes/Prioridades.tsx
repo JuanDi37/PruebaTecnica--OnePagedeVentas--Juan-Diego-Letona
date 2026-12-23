@@ -1,6 +1,6 @@
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { useState } from "react";
-import type { Datos } from "../datos";
+import type { Datos, Ruta } from "../datos";
 import { describir, quetzales } from "../formato";
 import type { Prioridad } from "../prioridades";
 import { IconoProblema } from "./IconoProblema";
@@ -12,17 +12,21 @@ interface Props {
   prioridades: Prioridad[];
   datos: Datos;
   mes: number;
+  /** Dato que acompaña al código de la ruta. */
+  distintivo: (ruta: Ruta) => string;
   abrir: (rutaId: string) => void;
 }
 
 /** Rutas con alertas. La primera se destaca porque es por donde empezar. */
-export function Prioridades({ prioridades, datos, mes, abrir }: Props) {
+export function Prioridades({ prioridades, datos, mes, distintivo, abrir }: Props) {
   const [todas, setTodas] = useState(false);
+  // En un mes que ya pasó no tiene sentido hablar de hoy.
+  const esMesReciente = mes === datos.meses.length - 1;
   const visibles = todas ? prioridades : prioridades.slice(0, VISIBLES);
 
   return (
     <section aria-labelledby="titulo-prioridades">
-      <h2 id="titulo-prioridades">Qué hacer hoy</h2>
+      <h2 id="titulo-prioridades">{esMesReciente ? "Qué hacer hoy" : "Qué se debía atender"}</h2>
       {prioridades.length === 0 && <p className="tarjeta vacio">No hay rutas con alertas.</p>}
       <ol className="prioridades">
         {visibles.map((prioridad, i) => {
@@ -36,7 +40,7 @@ export function Prioridades({ prioridades, datos, mes, abrir }: Props) {
               >
                 <IconoProblema problema={problema} />
                 <span className="cuerpo">
-                  <small>{ruta.ruta_id} · {ruta.region}</small>
+                  <small>{ruta.ruta_id} · {distintivo(ruta)}</small>
                   <span className="titulo">{titulo}</span>
                   <span className="accion">{accion}</span>
                 </span>
