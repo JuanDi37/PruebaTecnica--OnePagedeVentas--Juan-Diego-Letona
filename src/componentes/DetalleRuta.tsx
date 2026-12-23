@@ -20,6 +20,14 @@ const VISIBLES = 8;
 
 type Vista = "atender" | "todos" | "evolucion";
 
+/** Nombre corto de los clientes que tienen el problema de la ruta. */
+const GRUPOS: Record<Problema, string> = {
+  visitas_cortas: "Sin pedido",
+  sin_visitar: "Sin visitar",
+  clientes_perdidos: "Perdidos",
+  compra_baja: "Sin pedido",
+};
+
 interface Props {
   ruta: Ruta;
   datos: Datos;
@@ -156,11 +164,15 @@ export function DetalleRuta({ ruta, datos, mes, cerrar }: Props) {
   }, []);
 
   const pestanas: { valor: Vista; texto: string; cantidad?: number }[] = [
-    { valor: "todos", texto: "Clientes", cantidad: clientes.length },
+    { valor: "todos", texto: "Todos", cantidad: clientes.length },
     { valor: "evolucion", texto: "Evolución" },
   ];
   if (prioridad) {
-    pestanas.unshift({ valor: "atender", texto: "Atender", cantidad: prioridad.clientes.length });
+    pestanas.unshift({
+      valor: "atender",
+      texto: GRUPOS[prioridad.problema],
+      cantidad: prioridad.clientes.length,
+    });
   }
 
   return (
