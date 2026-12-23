@@ -13,11 +13,13 @@ interface Props {
   clientes: Cliente[];
   mes: number;
   metas: Metas;
+  /** Dato que acompaña al código de la ruta. */
+  distintivo: (ruta: Ruta) => string;
   abrir: (rutaId: string) => void;
 }
 
 /** Lista de rutas de mayor a menor venta. Al tocar una se abre su detalle. */
-export function Rutas({ rutas, clientes, mes, metas, abrir }: Props) {
+export function Rutas({ rutas, clientes, mes, metas, distintivo, abrir }: Props) {
   const [todas, setTodas] = useState(false);
   const filas = rutas
     .map((ruta) => {
@@ -40,7 +42,7 @@ export function Rutas({ rutas, clientes, mes, metas, abrir }: Props) {
             <button className="fila" key={ruta.ruta_id} onClick={() => abrir(ruta.ruta_id)}>
               <span>
                 <b>{ruta.ruta_id}</b>
-                <small>{ruta.region}</small>
+                <small>{distintivo(ruta)}</small>
               </span>
               <span>
                 <span className="puntos" aria-hidden="true">
