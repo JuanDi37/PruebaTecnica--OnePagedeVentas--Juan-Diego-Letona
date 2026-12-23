@@ -2,7 +2,7 @@
 
 Aplicación web de una sola página que le dice a un líder de ventas cómo va su equipo y qué debe hacer hoy. Está pensada para usarse desde el teléfono.
 
-**Aplicación:** https://juandi37.github.io/PruebaTecnica--OnePagedeVentas--Juan-Diego-Letona/
+**Aplicación:** https://juandi37.github.io/PruebaTecnica--OnePagerDeVentas--JuanDiegoLetona/
 
 **Documentos**
 
