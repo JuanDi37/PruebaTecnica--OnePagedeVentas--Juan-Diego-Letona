@@ -2,7 +2,7 @@
 
 import type { Datos, Metas, Ruta } from "./datos";
 import type { Indicadores } from "./indicadores";
-import type { Prioridad } from "./prioridades";
+import type { Alerta, Prioridad } from "./prioridades";
 
 const MESES = [
   "enero", "febrero", "marzo", "abril", "mayo", "junio",
@@ -96,9 +96,10 @@ function minutosDeLasDemas(ruta: Ruta, rutas: Ruta[], mes: number): string {
   return menor === mayor ? `${menor} minutos` : `entre ${menor} y ${mayor} minutos`;
 }
 
-/** Explica en palabras simples el problema de una ruta y su evidencia. */
+/** Explica en palabras simples una alerta de la ruta y su evidencia. */
 export function describir(
-  { problema, ruta, porRecuperar, clientes, indicadores }: Prioridad,
+  { problema, porRecuperar, clientes }: Alerta,
+  { ruta, indicadores }: Prioridad,
   { meses, metas, rutas }: Datos,
   mes: number,
 ): { titulo: string; porque: string } {

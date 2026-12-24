@@ -11,21 +11,28 @@ import {
   quetzales,
 } from "../formato";
 import { calcularIndicadores } from "../indicadores";
-import { evaluarRuta, type Problema } from "../prioridades";
+import {
+  buscarPerdidos,
+  buscarSinPedido,
+  buscarSinVisitar,
+  evaluarRuta,
+  type Problema,
+} from "../prioridades";
 import { IconoProblema } from "./IconoProblema";
 import { Segmentado } from "./Segmentado";
 
 /** Clientes que se muestran antes de pedir ver todos. */
 const VISIBLES = 8;
 
-type Vista = "atender" | "todos" | "evolucion";
+type Grupo = "sin_visitar" | "perdidos" | "sin_pedido" | "todos";
+type Vista = Grupo | "evolucion";
 
-/** Nombre corto de los clientes que tienen el problema de la ruta. */
-const GRUPOS: Record<Problema, string> = {
-  visitas_cortas: "Sin pedido",
-  sin_visitar: "Sin visitar",
-  clientes_perdidos: "Perdidos",
-  compra_baja: "Sin pedido",
+/** Grupo de clientes que corresponde a cada problema. */
+const GRUPOS: Record<Problema, Grupo> = {
+  visitas_cortas: "sin_pedido",
+  sin_visitar: "sin_visitar",
+  clientes_perdidos: "perdidos",
+  compra_baja: "sin_pedido",
 };
 
 interface Props {
@@ -38,38 +45,45 @@ interface Props {
 /** Dato que justifica por qué un cliente aparece en la lista, con su aclaración. */
 function motivo(
   cliente: Cliente,
-  problema: Problema | null,
+  grupo: Grupo,
   meses: string[],
   mes: number,
 ): [dato: string, aclaracion: string] {
   const { programadas, realizadas, venta } = cliente.valores[mes];
-  switch (problema) {
-    case "clientes_perdidos":
+  switch (grupo) {
+    case "perdidos":
       return [quetzales(cliente.valores[mes - 1].venta), `compró en ${nombreMes(meses[mes - 1])}`];
     case "sin_visitar":
       return [`${programadas - realizadas} de ${programadas}`, "visitas no realizadas"];
-    case "visitas_cortas":
-    case "compra_baja":
+    case "sin_pedido":
       return [`${realizadas} ${realizadas === 1 ? "visita" : "visitas"}`, "sin pedido en el mes"];
-    default:
+    case "todos":
       return [quetzales(venta), `compró en ${nombreMes(meses[mes])}`];
   }
 }
 
 interface ListaProps {
   clientes: Cliente[];
-  problema: Problema | null;
+  grupo: Grupo;
   meses: string[];
   mes: number;
 }
 
-function ListaClientes({ clientes, problema, meses, mes }: ListaProps) {
+function ListaClientes({ clientes, grupo, meses, mes }: ListaProps) {
   const [completa, setCompleta] = useState(false);
+  if (clientes.length === 0) {
+    const sinComparar = grupo === "perdidos" && mes === 0;
+    return (
+      <p className="nota">
+        {sinComparar ? "Sin mes anterior para comparar." : "No hay clientes en este grupo."}
+      </p>
+    );
+  }
   return (
     <>
       <ol className="clientes">
         {clientes.slice(0, completa ? undefined : VISIBLES).map((cliente) => {
-          const [dato, aclaracion] = motivo(cliente, problema, meses, mes);
+          const [dato, aclaracion] = motivo(cliente, grupo, meses, mes);
           return (
             <li key={cliente.cliente_id}>
               <span>
@@ -152,11 +166,17 @@ export function DetalleRuta({ ruta, datos, mes, cerrar }: Props) {
   const { meses, metas } = datos;
   const clientes = datos.clientes.filter((c) => c.ruta_id === ruta.ruta_id);
   const prioridad = evaluarRuta(ruta, clientes, mes, metas);
-  const texto = prioridad && describir(prioridad, datos, mes);
-  const porVenta = [...clientes].sort((a, b) => b.valores[mes].venta - a.valores[mes].venta);
+  const grupos: Record<Grupo, Cliente[]> = {
+    sin_visitar: buscarSinVisitar(clientes, mes),
+    perdidos: buscarPerdidos(clientes, mes),
+    sin_pedido: buscarSinPedido(clientes, mes),
+    todos: [...clientes].sort((a, b) => b.valores[mes].venta - a.valores[mes].venta),
+  };
 
   const dialogo = useRef<HTMLDialogElement>(null);
-  const [vista, setVista] = useState<Vista>(prioridad ? "atender" : "todos");
+  const [vista, setVista] = useState<Vista>(
+    prioridad ? GRUPOS[prioridad.alertas[0].problema] : "todos",
+  );
 
   // showModal bloquea el fondo, atrapa el foco y permite cerrar con Escape.
   useEffect(() => {
@@ -164,16 +184,12 @@ export function DetalleRuta({ ruta, datos, mes, cerrar }: Props) {
   }, []);
 
   const pestanas: { valor: Vista; texto: string; cantidad?: number }[] = [
-    { valor: "todos", texto: "Todos", cantidad: clientes.length },
+    { valor: "sin_visitar", texto: "Sin visitar", cantidad: grupos.sin_visitar.length },
+    { valor: "perdidos", texto: "Perdidos", cantidad: grupos.perdidos.length },
+    { valor: "sin_pedido", texto: "Sin pedido", cantidad: grupos.sin_pedido.length },
+    { valor: "todos", texto: "Todos", cantidad: grupos.todos.length },
     { valor: "evolucion", texto: "Evolución" },
   ];
-  if (prioridad) {
-    pestanas.unshift({
-      valor: "atender",
-      texto: GRUPOS[prioridad.problema],
-      cantidad: prioridad.clientes.length,
-    });
-  }
 
   return (
     <dialog
@@ -198,15 +214,20 @@ export function DetalleRuta({ ruta, datos, mes, cerrar }: Props) {
           </button>
         </header>
 
-        {prioridad && texto ? (
-          <div className="aviso">
-            <IconoProblema problema={prioridad.problema} />
-            <div>
-              <p className="titulo">{texto.titulo}</p>
-              <p>{texto.porque}</p>
-              <p className="accion">{prioridad.accion}</p>
-            </div>
-          </div>
+        {prioridad ? (
+          prioridad.alertas.map((alerta) => {
+            const { titulo, porque } = describir(alerta, prioridad, datos, mes);
+            return (
+              <div className="aviso" key={alerta.problema}>
+                <IconoProblema problema={alerta.problema} />
+                <div>
+                  <p className="titulo">{titulo}</p>
+                  <p>{porque}</p>
+                  <p className="accion">{alerta.accion}</p>
+                </div>
+              </div>
+            );
+          })
         ) : (
           <p className="aviso bien">Sin alertas en {nombreMes(meses[mes])}</p>
         )}
@@ -218,8 +239,8 @@ export function DetalleRuta({ ruta, datos, mes, cerrar }: Props) {
         ) : (
           <ListaClientes
             key={vista}
-            clientes={vista === "atender" && prioridad ? prioridad.clientes : porVenta}
-            problema={vista === "atender" && prioridad ? prioridad.problema : null}
+            clientes={grupos[vista]}
+            grupo={vista}
             meses={meses}
             mes={mes}
           />

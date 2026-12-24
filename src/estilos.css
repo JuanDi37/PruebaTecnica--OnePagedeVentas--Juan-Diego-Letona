@@ -251,6 +251,8 @@ small { display: block; }
 .principal .icono { color: #ffffff; background: rgb(255 255 255 / 18%); }
 .principal .titulo { font-size: 1.25rem; }
 .principal .monto b { font-size: 1.35rem; letter-spacing: -0.02em; }
+.otras { grid-column: 2 / -1; display: grid; gap: 0.2rem; padding-top: 0.6rem; font-size: 0.95rem; font-weight: 600; border-top: 1px solid var(--linea); }
+.principal .otras { border-color: rgb(255 255 255 / 25%); }
 .llamada {
   grid-column: 1 / -1;
   display: flex;
@@ -331,9 +333,12 @@ small { display: block; }
 .cerrar:hover { background: rgb(255 255 255 / 26%); }
 .contenido h3 { margin: 1.4rem 0 0.5rem; font-size: 1.05rem; }
 .aviso { display: flex; gap: 0.9rem; margin-block: 1rem; padding: 1rem; background: var(--azul-suave); border-radius: 18px; }
+.aviso + .aviso { margin-top: -0.4rem; }
 .aviso .icono { flex: none; color: #ffffff; background: var(--azul); }
 .aviso .accion { margin-top: 0.3rem; font-weight: 650; color: var(--azul); }
 .aviso.bien { font-weight: 650; color: var(--verde); background: var(--verde-suave); }
+/* La cantidad va debajo del texto para que las cinco pestañas quepan en el teléfono. */
+.detalle .segmentado button { flex-direction: column; gap: 0.2rem; min-height: 58px; line-height: 1.1; }
 .clientes { margin-top: 0.4rem; }
 .clientes li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1rem; padding: 0.75rem 0.2rem; }
 .clientes li + li { border-top: 1px solid var(--linea); }
@@ -396,6 +401,7 @@ th.activa, td.activa { font-weight: 700; }
   .principal .cuerpo { grid-column: 2 / -1; }
   .principal .monto { grid-column: 2 / -1; display: flex; align-items: baseline; gap: 0.4rem; }
   .principal .monto b { font-size: 1.5rem; }
+  .detalle .segmentado button { padding: 0; font-size: 0.8rem; }
   table { font-size: 0.84rem; }
 }
 @media (max-width: 374px) {
@@ -404,6 +410,7 @@ th.activa, td.activa { font-weight: 700; }
   .filtros .segmentado button, .abridor { font-size: 0.82rem; }
   .abridor { gap: 0.1rem; padding: 0 0.35rem 0 0.5rem; }
   .segmentado button { font-size: 0.85rem; }
+  .detalle .segmentado button { font-size: 0.72rem; }
   .cantidad { padding: 0 0.3rem; }
   .lectura strong { font-size: 1.3rem; }
   table { font-size: 0.74rem; }

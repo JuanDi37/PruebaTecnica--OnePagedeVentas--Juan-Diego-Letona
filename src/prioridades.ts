@@ -1,9 +1,10 @@
 /**
  * Reglas que deciden qué ruta atender primero, por qué y qué hacer.
  *
- * Cada ruta muestra un solo problema, el que mejor explica la causa. Las rutas se
- * ordenan por los quetzales por recuperar, una estimación que sirve para ordenar y no
- * una promesa de venta.
+ * Cada ruta muestra todas sus alertas y la primera es la que mejor explica la causa.
+ * Las rutas se ordenan por los quetzales por recuperar de esa primera alerta. Los
+ * montos no se suman porque pueden referirse a la misma venta. Son una estimación que
+ * sirve para ordenar y no una promesa de venta.
  */
 
 import type { Cliente, Datos, Metas, Ruta } from "./datos";
@@ -26,14 +27,19 @@ export const ACCIONES: Record<Problema, string> = {
   compra_baja: "Revise la oferta con quienes no pidieron.",
 };
 
-export interface Prioridad {
-  ruta: Ruta;
+export interface Alerta {
   problema: Problema;
   porRecuperar: number;
   accion: string;
-  indicadores: Indicadores;
   /** Clientes por los que empezar, del más al menos importante. */
   clientes: Cliente[];
+}
+
+export interface Prioridad {
+  ruta: Ruta;
+  indicadores: Indicadores;
+  /** Siempre tiene al menos una. La primera es la principal. */
+  alertas: Alerta[];
 }
 
 /** Clientes que compraron el mes anterior y no compraron en este. */
@@ -46,7 +52,7 @@ export function buscarPerdidos(clientes: Cliente[], mes: number): Cliente[] {
 }
 
 /** Clientes con visitas no realizadas, primero los que tienen más pendientes. */
-function buscarSinVisitar(clientes: Cliente[], mes: number): Cliente[] {
+export function buscarSinVisitar(clientes: Cliente[], mes: number): Cliente[] {
   const pendientes = ({ valores }: Cliente) => valores[mes].programadas - valores[mes].realizadas;
   return clientes
     .filter((cliente) => pendientes(cliente) > 0)
@@ -54,13 +60,13 @@ function buscarSinVisitar(clientes: Cliente[], mes: number): Cliente[] {
 }
 
 /** Clientes visitados sin pedidos en el mes, primero los más visitados. */
-function buscarSinPedido(clientes: Cliente[], mes: number): Cliente[] {
+export function buscarSinPedido(clientes: Cliente[], mes: number): Cliente[] {
   return clientes
     .filter(({ valores }) => valores[mes].realizadas > 0 && valores[mes].pedidos === 0)
     .sort((a, b) => b.valores[mes].realizadas - a.valores[mes].realizadas);
 }
 
-/** Devuelve la prioridad de una ruta, o null si no tiene ningún problema. */
+/** Devuelve las alertas de una ruta, o null si no tiene ninguna. */
 export function evaluarRuta(
   ruta: Ruta,
   clientes: Cliente[],
@@ -78,38 +84,37 @@ export function evaluarRuta(
   const perdidos = buscarPerdidos(clientes, mes);
 
   const compraBaja = efectividad_compra < metas.efectividad_compra;
-  const crear = (problema: Problema, porRecuperar: number, lista: Cliente[]): Prioridad => ({
-    ruta,
+  const crear = (problema: Problema, porRecuperar: number, lista: Cliente[]): Alerta => ({
     problema,
     porRecuperar,
     accion: ACCIONES[problema],
-    indicadores,
     clientes: lista,
   });
 
-  // 1. Con visitas tan cortas, las demás cifras de la ruta no son confiables.
-  if (compraBaja && ruta.minutos_visita[mes] < LIMITES.minutosVisita) {
-    return crear("visitas_cortas", comprasFaltantes * pedidoPromedio, buscarSinPedido(clientes, mes));
-  }
-
-  // 2 y 3. Si la ruta no visita y además perdió clientes, gana el mayor monto.
-  const causas: Prioridad[] = [];
+  const alertas: Alerta[] = [];
   if (efectividad_visita < metas.efectividad_visita) {
-    causas.push(
+    alertas.push(
       crear("sin_visitar", visitasFaltantes * ventaPorVisita, buscarSinVisitar(clientes, mes)),
     );
   }
   if (dividir(perdidos.length, clientes.length) >= LIMITES.clientesPerdidos) {
     const venta = perdidos.reduce((suma, { valores }) => suma + valores[mes - 1].venta, 0);
-    causas.push(crear("clientes_perdidos", venta, perdidos));
+    alertas.push(crear("clientes_perdidos", venta, perdidos));
   }
-  if (causas.length > 0) return causas.sort((a, b) => b.porRecuperar - a.porRecuperar)[0];
+  alertas.sort((a, b) => b.porRecuperar - a.porRecuperar);
 
-  // 4. La compra baja va al final porque suele ser consecuencia de lo anterior.
   if (compraBaja) {
-    return crear("compra_baja", comprasFaltantes * pedidoPromedio, buscarSinPedido(clientes, mes));
+    const monto = comprasFaltantes * pedidoPromedio;
+    const sinPedido = buscarSinPedido(clientes, mes);
+    if (ruta.minutos_visita[mes] < LIMITES.minutosVisita) {
+      // Con visitas tan cortas, las demás cifras de la ruta no son confiables.
+      alertas.unshift(crear("visitas_cortas", monto, sinPedido));
+    } else {
+      // La compra baja va al final porque suele ser consecuencia de lo anterior.
+      alertas.push(crear("compra_baja", monto, sinPedido));
+    }
   }
-  return null;
+  return alertas.length > 0 ? { ruta, indicadores, alertas } : null;
 }
 
 /** Evalúa todas las rutas y las ordena por quetzales por recuperar. */
@@ -118,5 +123,5 @@ export function calcularPrioridades(datos: Datos, mes: number): Prioridad[] {
   return datos.rutas
     .map((ruta) => evaluarRuta(ruta, clientesDe(ruta), mes, datos.metas))
     .filter((prioridad) => prioridad !== null)
-    .sort((a, b) => b.porRecuperar - a.porRecuperar);
+    .sort((a, b) => b.alertas[0].porRecuperar - a.alertas[0].porRecuperar);
 }

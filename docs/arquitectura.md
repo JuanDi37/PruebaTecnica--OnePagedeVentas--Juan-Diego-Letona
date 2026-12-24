@@ -30,7 +30,7 @@ El archivo guarda **conteos y sumas, no porcentajes**. Al filtrar se suma primer
 | **Detalle por cliente y mes** | Es el nivel más pequeño que responde a quién atender y por qué | Detalle diario: unas seis veces más pesado, y los indicadores y metas son mensuales |
 | **GitHub Pages** | Gratis y sin servidor que mantener | Servicios que suspenden la aplicación cuando nadie la usa |
 
-**Prioridades.** Cada ruta muestra un solo problema, el que mejor explica la causa, y se ordenan por la venta estimada que se puede recuperar. Las metas son las del documento. Definí dos límites propios: visita típica de menos de 3 minutos, y 15% o más de los clientes que dejaron de comprar.
+**Prioridades.** Cada ruta muestra todas sus alertas, primero la que mejor explica la causa. Las rutas se ordenan por la venta estimada que se puede recuperar con esa primera alerta. Los montos no se suman porque pueden referirse a la misma venta. Las metas son las del documento. Definí dos límites propios: visita típica de menos de 3 minutos, y 15% o más de los clientes que dejaron de comprar.
 
 ## 3. Velocidad
 

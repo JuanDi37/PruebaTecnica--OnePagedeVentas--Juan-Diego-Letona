@@ -2,7 +2,7 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import type { Datos, Ruta } from "../datos";
 import { describir, quetzales } from "../formato";
-import type { Prioridad } from "../prioridades";
+import type { Alerta, Prioridad } from "../prioridades";
 import { IconoProblema } from "./IconoProblema";
 
 /** Tarjetas que se muestran antes de pedir ver todas. */
@@ -30,27 +30,36 @@ export function Prioridades({ prioridades, datos, mes, distintivo, abrir }: Prop
       {prioridades.length === 0 && <p className="tarjeta vacio">No hay rutas con alertas.</p>}
       <ol className="prioridades">
         {visibles.map((prioridad, i) => {
-          const { ruta, problema, porRecuperar, accion, clientes } = prioridad;
-          const { titulo } = describir(prioridad, datos, mes);
+          const { ruta, alertas } = prioridad;
+          const [principal, ...otras] = alertas;
+          const titulo = (alerta: Alerta) => describir(alerta, prioridad, datos, mes).titulo;
           return (
             <li key={ruta.ruta_id} style={{ animationDelay: `${i * 70}ms` }}>
               <button
                 className={i === 0 ? "tarjeta prioridad principal" : "tarjeta prioridad"}
                 onClick={() => abrir(ruta.ruta_id)}
               >
-                <IconoProblema problema={problema} />
+                <IconoProblema problema={principal.problema} />
                 <span className="cuerpo">
                   <small>{ruta.ruta_id} · {distintivo(ruta)}</small>
-                  <span className="titulo">{titulo}</span>
-                  <span className="accion">{accion}</span>
+                  <span className="titulo">{titulo(principal)}</span>
+                  <span className="accion">{principal.accion}</span>
                 </span>
                 <span className="monto">
-                  <b>{quetzales(porRecuperar)}</b>
+                  <b>{quetzales(principal.porRecuperar)}</b>
                   <small>por recuperar</small>
                 </span>
+                {otras.length > 0 && (
+                  <span className="otras">
+                    <small>También</small>
+                    {otras.map((alerta) => (
+                      <span key={alerta.problema}>{titulo(alerta)}</span>
+                    ))}
+                  </span>
+                )}
                 {i === 0 && (
                   <span className="llamada">
-                    Ver {clientes.length} clientes <ArrowRight aria-hidden="true" />
+                    Ver {principal.clientes.length} clientes <ArrowRight aria-hidden="true" />
                   </span>
                 )}
               </button>
@@ -66,7 +75,8 @@ export function Prioridades({ prioridades, datos, mes, distintivo, abrir }: Prop
       )}
       {prioridades.length > 0 && (
         <p className="nota">
-          Monto estimado de venta que se puede recuperar. Sirve para ordenar las prioridades.
+          Monto estimado de venta que se puede recuperar con la alerta principal. Sirve para
+          ordenar las prioridades.
         </p>
       )}
     </section>
